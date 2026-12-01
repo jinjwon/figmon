@@ -33,6 +33,7 @@
 | ✨ **Evolution scenes** | Light gathers into a white silhouette, the old and new forms flicker faster and faster, then pop! Mega Evolution plays Key Stone → rainbow beams → a shell of light that cracks open. |
 | 🧬 **Many evolution paths** | **Branching evolutions** decided by your habits, **8 Eeveelutions** chosen by time of day, and **💎 90+ Mega Evolutions**. |
 | 🔒 **Legendary & Mythical challenges** | Graduating regular Pokémon unlocks Legendaries and Mythicals one by one. The final challenge is 👑 **Arceus** (18 type forms), behind the **Trial of the Gods**. |
+| ✨ **Shiny at Lv.100** | Raise one Pokémon to **Lv.100** and you can switch it to its shiny colors. Legendaries and Mythicals get a special scene where the master of the sacred place acknowledges you as its trainer. |
 | 🗺️ **Regions & sacred places** | Each generation has its own region backdrop, **Kanto to Paldea**. Legendaries and Mythicals live in **their own sacred places** (Whirl Islands, Sky Pillar, Distortion World…). The sky shifts through morning, day, evening and night. |
 | 🚶 **Desktop pet** | Your Pokémon walks along the bottom of the screen and watches by your cursor while you work. It reacts to clicks, petting and throwing (no XP for that). |
 | 🍿 **Break bank & penalties** | Every 5 minutes of work saves 1 minute of break. Slack off with an empty bank and you get a warning, then lose XP. |
@@ -219,6 +220,8 @@ While you type, the pet reacts with **gestures** instead of words.
 ### 5. Switch or graduate
 - **🔄 Switch Pokémon** anytime, but the new one starts **from Lv.0**.
 - **🎓 Graduate** a fully grown Pokémon to **register it in the 📕 Pokédex**: its silhouette slot fills with color and gets a "registered" stamp. Graduating also counts toward Legendary/Mythical unlocks.
+- Before full growth the button shows locked with its level (e.g. **🔒 Graduate Lv.48**; Pokémon with a late final evolution graduate at that level).
+- A shiny Pokémon is registered in the Pokédex **as shiny**.
 - The Pokédex counts **species** (e.g. 2 / 552 registered). Graduating the same Pokémon again adds **×2** to its slot, and the header shows the total (e.g. **3 graduations**). Click a registered slot to see **when, at what level and in what order** each one graduated.
 
 ### 6. Records (📊 tab)
@@ -320,6 +323,7 @@ Pokémon that don't evolve (Snorlax, Mew…) keep their form but grow bigger as 
 | 🌗 Eevee | Eevee (8 forms) | Time of day you worked → you choose |
 | 💎 Mega Evolution | Charizard, Mewtwo, Lucario and ~90 more | Reaching Lv.45 (X/Y by habits) |
 | 👑 Arceus types | Arceus (18 forms) | Time worked together → you choose |
+| ✨ Shiny | Every Pokémon | Reaching Lv.100 → you switch |
 
 **🔮 Branching evolution**: at the evolution level it evolves toward **the highest habit score**. "🔮 Evolution forecast" on the dashboard shows which way it leans.
 
@@ -342,6 +346,11 @@ Pokémon that don't evolve (Snorlax, Mew…) keep their form but grow bigger as 
 **💎 Mega Evolution**: Pokémon with a Mega form Mega Evolve at **Lv.45** in their final form (or at full growth if that comes later).
 - With **X/Y** forms (Charizard, Mewtwo, Raichu), habits decide: long work (🔥) gives **X**, less distraction (🎯) gives **Y**
 - After Mega Evolving you can switch **original ↔ Mega**. If penalties drop you below Lv.45, it reverts.
+
+**✨ Shiny**: a token of a long bond with one Pokémon. At **Lv.100** you get a notice, and the **✨ Shiny** button on the Home tab switches it.
+- Switch back to the **🎨 original colors** anytime. Once earned, the shiny form stays even if penalties drop the level.
+- **Legendaries and Mythicals** are special: the master of the sacred place, slow to trust anyone, **acknowledges you as its true trainer** after 100 levels of work together and reveals its hidden light, with its own story, a rainbow scene and a log entry.
+- The dashboard, desktop pet (macOS and Windows), story card and Pokédex all show the shiny form. The story card's shiny option also unlocks at Lv.100.
 
 </details>
 

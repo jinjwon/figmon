@@ -30,8 +30,8 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.32.1"   # build_app.sh·Windows 빌드가 이 값을 버전으로 씀
-WHATS_NEW = "Lv.100이 되면 이로치(색이 다른 모습)로 ✨ · 카드 꾸미기 이로치도 Lv.100부터"   # 업데이트 직후 알림에 나오는 한 줄 (배포할 때마다 바꿈)
+VERSION = "1.32.2"   # build_app.sh·Windows 빌드가 이 값을 버전으로 씀
+WHATS_NEW = "보안 강화: 다른 웹사이트가 Figmon을 건드리지 못해요 🔒 · Lv.100 이로치 ✨"   # 업데이트 직후 알림에 나오는 한 줄 (배포할 때마다 바꿈)
 if os.environ.get("FIGMON_VERSION_OVERRIDE") and "--updated" not in sys.argv:   # 업데이트 점검(CI)용
     VERSION = os.environ["FIGMON_VERSION_OVERRIDE"]
 REPO = "jinjwon/figmon"
@@ -1581,7 +1581,19 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _foreign(self, post=False):
+        """다른 웹사이트가 이 서버를 건드리지 못하게: Host로 DNS 리바인딩, Origin으로 CSRF(몰래 졸업·설정 변경)를 막음.
+        앱·펫(urllib)은 Origin을 안 보내고, 대시보드는 같은 주소라 통과"""
+        ok = (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
+        o = self.headers.get("Origin")
+        if self.headers.get("Host") not in ok or (post and o is not None and o not in [f"http://{h}" for h in ok]):
+            self._send(403, {"error": "forbidden"})
+            return True
+        return False
+
     def do_GET(self):
+        if self._foreign():
+            return
         if self.path.split("?")[0] in ("/", "/index.html"):
             self._send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/api/keys":   # 펫이 자주 물어봄 (0.25초마다) → 잠금 없이 숫자 하나만
@@ -1615,6 +1627,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": "not found"})
 
     def do_POST(self):
+        if self._foreign(post=True):
+            return
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         except Exception:
