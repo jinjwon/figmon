@@ -186,7 +186,7 @@ def fetch_sprite(pid):
     CACHE.mkdir(parents=True, exist_ok=True)
     for name, url in ((f"{pid}.gif", f"{RAW}/other/showdown/{pid}.gif"), (f"{pid}.png", f"{RAW}/{pid}.png"),
                       (f"{pid}-art.png", f"{RAW}/other/official-artwork/{pid}.png")):   # 움직이는 이미지가 없으면 일러스트
-        p = CACHE / name
+        p = CACHE / name.replace("/", "-")   # 이로치는 shiny/ 폴더
         if p.exists() and p.stat().st_size > 0:
             p.touch()   # 최근에 쓴 것부터 남기려고
             return p
@@ -352,7 +352,7 @@ class Pet:
             self.prev = {"line": p["line"], "stage": p["stage"], "level": p["level"], "xp": p["xp"], "species": p["species"][0],
                          "mega": (p.get("mega_info") or {}).get("active")} if p else None
 
-            key = (p["species"][0], self.zoom_for(p, s)) if p else None
+            key = (("shiny/" if p.get("shiny") else "") + str(p["species"][0]), self.zoom_for(p, s)) if p else None   # Lv.100 이로치
             if key != self.cur_key and key != self.loading:
                 if time.time() > self.evolving_until:
                     self.load_sprite(key)

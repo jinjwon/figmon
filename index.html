@@ -461,6 +461,7 @@ label.f textarea{height:64px;resize:vertical}
     <div class="muted" id="masterMsg">📸 지금 모습을 인스타 스토리 카드로 만들어요</div>
     <div class="btns">
       <button class="b primary" id="shareBtn">📸 스토리 카드</button>
+      <button class="b" id="shinyBtn" hidden>✨ 이로치</button>
       <button class="b" id="gradBtn">🎓 졸업시키기</button>
     </div>
   </div>
@@ -680,6 +681,7 @@ const RAW = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/po
 const ANI = id => `${RAW}/other/showdown/${id}.gif`;
 const ART = id => `${RAW}/other/official-artwork/${id}.png`;
 const PIX = id => `${RAW}/${id}.png`;
+const SPR = p => (p.shiny ? 'shiny/' : '') + p.species[0];   // Lv.100 이로치: PokeAPI는 같은 이름을 shiny/ 폴더에 둠
 const pixTag = id => `<img src="${PIX(id)}" loading="lazy" onerror="this.onerror=null;this.src='${ART(id)}'" alt="">`;
 const TYPE = {grass:'#78C850', fire:'#F08030', water:'#6890F0', normal:'#A8A878', bug:'#A8B820', poison:'#A040A0', electric:'#E8B820',
   ground:'#D8B058', fairy:'#EE99AC', fighting:'#C03028', psychic:'#F85888', rock:'#B8A038', ghost:'#705898', ice:'#78C8C8', dragon:'#7038F8', dark:'#705848', steel:'#9A9AB8', flying:'#A890F0'};
@@ -1487,11 +1489,11 @@ function eggEl(type) {
 }
 function drawMon() {
   const box = $('#monBox'), p = S.pet;
-  const key = p ? (p.species ? p.species[0] : 'egg') : 'none';
+  const key = p ? (p.species ? SPR(p) : 'egg') : 'none';
   if (key === shownId) return;
   shownId = key; box.innerHTML = '';
   if (!p) return;
-  box.appendChild(p.species ? monImg(p.species[0]) : eggEl(p.type));
+  box.appendChild(p.species ? monImg(key) : eggEl(p.type));
 }
 
 /* ---------- 진화 연출 ---------- */
@@ -1589,6 +1591,7 @@ function render() {
       else { toast(`✨ ${p.species[1]}`); floatText('✨', '#ffe066'); }
     } else if (p.level > prev.level) { toast(`⬆️ Lv.${p.level} 달성!`, ['📸 스토리 카드', openShare]); floatText(`Lv.${p.level}!`, '#ffe066'); }
     if (prev.level < p.master_lv && p.mastered) setTimeout(openShare, 6500);   // 완전 성장 → 자랑 카드
+    else if (prev.level < 100 && p.level >= 100 && !p.shiny) setTimeout(() => toast('✨ Lv.100! 이제 색이 다른 모습이 될 수 있어요', ['✨ 이로치로', toggleShiny]), 1500);
     else if (p.level < prev.level) toast(`⬇️ Lv.${p.level}로 떨어졌어…`);
     if (prev.xp - p.xp > 0.05) floatText(`-${(prev.xp - p.xp).toFixed(1)} XP`, '#ff6b7a');
   }
@@ -1648,8 +1651,12 @@ function render() {
   $('#tTotal').textContent = dur(S.total_work_sec);
   $('#tGrad').textContent = `${S.dex.length}마리`;
   $('#masterCard').hidden = !(p && p.species);
-  $('#gradBtn').hidden = !(p && p.mastered);
-  $('#masterMsg').textContent = p && p.mastered ? '🏆 완전 성장했어요! 자랑하고 졸업시켜 보세요' : '📸 지금 모습을 인스타 스토리 카드로 만들어요';
+  $('#gradBtn').disabled = !(p && p.mastered);   // 숨기면 졸업이 사라진 것처럼 보여서 잠금으로 보여 줌
+  $('#gradBtn').textContent = p && !p.mastered ? `🔒 졸업 Lv.${p.master_lv}` : '🎓 졸업시키기';
+  $('#shinyBtn').hidden = !(p && p.species && p.shiny_ready);
+  $('#shinyBtn').textContent = p && p.shiny ? '🎨 원래 색으로' : '✨ 이로치로';
+  $('#masterMsg').textContent = p && p.mastered ? '🏆 완전 성장했어요! 자랑하고 졸업시켜 보세요'
+    : p ? `📸 지금 모습을 스토리 카드로 · 🎓 Lv.${p.master_lv}에 졸업할 수 있어요` : '';
 
   setHTML('#events', S.events.map(e => `<li><span>${ICON[e.kind] || '•'}</span><span>${e.msg}</span><time>${hhmm(e.t)}</time></li>`).join('') || '<li class="muted">아직 기록이 없어요</li>');
   renderDex();
@@ -2061,6 +2068,20 @@ $('#name').onclick = async () => {
   const n = await ask('닉네임 짓기', '비우면 원래 이름으로 돌아가요', {input: S.pet.nickname || '', yes: '저장'}); if (n === null) return;
   S = await api('/api/nickname', {nickname: n.trim()}); render();
 };
+// Lv.100까지 함께한 애정의 증표. 전설·환상은 성지의 주인이 트레이너로 인정해 숨겨 온 빛을 보여 줌
+async function toggleShiny() {
+  const p = S.pet; if (!p || !p.species) return;
+  if (p.shiny) { S = await api('/api/shiny', {on: false}); return render(); }
+  const sc = sanctumOf(p), nm = p.name;
+  const why = !p.rarity ? `Lv.100까지 곁을 지킨 당신에게만 보여 주는 모습이에요.<br>오래 함께한 애정의 증표로 ${esc(nm)}의 색이 바뀌어요.`
+    : p.rarity === 'mythical' ? `꿈에서만 전해지던 ${esc(nm)}${josa(nm, '이', '가')} 100레벨의 시간 동안 당신 곁에 머물렀어요.<br>이제 당신을 꿈이 아닌 현실의 동료로 믿고, 누구에게도 보여 준 적 없는 빛을 드러내요.`
+    : `${esc(sc ? sc.place : '전설의 성지')}의 주인 ${esc(nm)}${josa(nm, '은', '는')} 쉽게 마음을 열지 않아요.<br>하지만 100레벨이 될 때까지 함께 일한 당신을 진정한 트레이너로 인정하고, 전설 속에서만 전해지던 빛나는 모습을 보여 줘요.`;
+  if (!await ask(p.rarity ? '🌟 전설이 마음을 열었어요' : '✨ 색이 다른 모습', `${pixTag('shiny/' + p.species[0]).replace('<img', '<img class="ask-img"')}<br>${why}<br><span class="muted">언제든 원래 색으로 돌아갈 수 있어요</span>`, {yes: '빛나는 모습으로!', no: '나중에'})) return;
+  const from = ART(p.species[0]);
+  S = await api('/api/shiny', {on: true});
+  evolveFx(from, 'shiny/' + p.species[0], p.rarity ? `🌟 ${nm}${josa(nm, '이', '가')} 숨겨 온 빛을 보여 줬다!` : `✨ ${nm}의 색이 바뀌었다!`, render, !!p.rarity);
+}
+$('#shinyBtn').onclick = toggleShiny;
 $('#gradBtn').onclick = async () => {
   if (!await ask('졸업시킬까요?', `${S.pet.name}을(를) 도감에 등록하고 새 파트너를 키워요`, {yes: '졸업!'})) return;
   S = await api('/api/graduate', {}); prev = null; shownId = null; render();
@@ -2108,7 +2129,7 @@ function renderDex() {
     if (!got) return `<li aria-label="${no} 미등록"><span class="no">${no}</span><img class="sil" src="${PIX(l.last[0])}" loading="lazy" alt=""><span class="nm">???</span></li>`;
     const d = got[got.length - 1], nm = d.nickname || d.species[1];
     const tip = `${no} ${nm} · Lv.${d.level} · ${new Date(d.finished * 1000).toLocaleDateString('ko')} 등록${got.length > 1 ? ` · ${got.length}번 졸업` : ''}`;
-    return `<li class="on" data-line="${k}" role="button" tabindex="0" title="${esc(tip)}" aria-label="${esc(tip)} · 눌러서 졸업 기록 보기"><span class="no">${no}</span>${pixTag(d.species[0])}<span class="nm">${esc(nm)}</span>${got.length > 1 ? `<span class="x">×${got.length}</span>` : ''}<span class="stamp" aria-hidden="true">등록</span></li>`;
+    return `<li class="on" data-line="${k}" role="button" tabindex="0" title="${esc(tip)}" aria-label="${esc(tip)} · 눌러서 졸업 기록 보기"><span class="no">${no}</span>${pixTag(SPR(d))}<span class="nm">${esc(nm)}</span>${got.length > 1 ? `<span class="x">×${got.length}</span>` : ''}<span class="stamp" aria-hidden="true">등록</span></li>`;
   }).join(''));
 }
 // 등록된 칸: 그 계열을 언제, 몇 번, 어떤 모습으로 졸업시켰는지
@@ -2116,7 +2137,7 @@ function showDexHistory(k) {
   const got = S.dex.filter(d => dexKey(d) === k), c = dexCells().find(c => c.k === k);
   if (!got.length || !c) return;
   ask(`${dexNo(c.no)} ${c.last[1]} · ${got.length}번 졸업`, `<ul class="rows pdx-hist">${got.map((d, i) => `<li>
-    <span class="nm">${pixTag(d.species[0])}${i + 1}번째 · ${esc(d.nickname || d.species[1])}</span><span class="tm">Lv.${d.level}</span>
+    <span class="nm">${pixTag(SPR(d))}${i + 1}번째 · ${esc(d.nickname || d.species[1])}</span><span class="tm">Lv.${d.level}</span>
     <span class="detail">${new Date(d.finished * 1000).toLocaleDateString('ko')} 졸업 · 함께 작업 ${dur(d.work_sec || 0)}</span></li>`).reverse().join('')}</ul>`, {yes: '닫기', no: null}).then(() => $(`#dex [data-line="${k}"]`)?.focus());
 }
 $('#dex').onclick = e => { const li = e.target.closest('li[data-line]'); if (li) showDexHistory(li.dataset.line); };
@@ -2129,7 +2150,7 @@ $('#dexGens').onkeydown = e => {
 // 졸업 직후: 실루엣 → 색이 들어오며 '도감 등록' 도장 → 도감 탭에서 그 칸이 반짝
 async function showDexRegistered(d) {
   const k = dexKey(d), l = dexCells().find(c => c.k === k) || {gen: 1, no: d.species[0]}, no = dexNo(l.no);
-  const go = await ask('도감 등록 완료!', `<div class="pdx-reg">${pixTag(d.species[0])}<div class="no">${no}</div><b>${esc(d.nickname || d.species[1])}</b> · Lv.${d.level}<br><span class="stampbig">도감 등록</span></div>`, {yes: '도감 보기', no: '닫기'});
+  const go = await ask('도감 등록 완료!', `<div class="pdx-reg">${pixTag(SPR(d))}<div class="no">${no}</div><b>${esc(d.nickname || d.species[1])}</b> · Lv.${d.level}<br><span class="stampbig">도감 등록</span></div>`, {yes: '도감 보기', no: '닫기'});
   if (!go) return;
   dexGen = l.gen; $('#pickModal').classList.remove('open'); $('[data-tab="dex"]').click(); renderDex();
   const li = $(`#dex [data-line="${k}"]`); if (li) { li.classList.add('new'); li.scrollIntoView({block: 'center', behavior: calm() ? 'auto' : 'smooth'}); }
@@ -2364,7 +2385,7 @@ async function makeCard() {
   }
   // 발밑 도트 그림자 + 포켓몬 (원래 도트 스프라이트를 6배, 없으면 공식 그림)
   g.fillStyle = 'rgba(0,0,0,.35)'; [[200, 0], [168, -U], [168, U], [112, -2 * U]].forEach(([w, dy]) => g.fillRect(CX - w, 884 + dy, w * 2, U));
-  try { const s = await loadImg(o.shiny ? SHINY(p.species[0]) : PIX(p.species[0])).catch(() => loadImg(PIX(p.species[0]))); g.drawImage(s, CX - 288, 900 - 576 + 6 * 8, 576, 576); }
+  try { const s = await loadImg(o.shiny || p.shiny ? SHINY(p.species[0]) : PIX(p.species[0])).catch(() => loadImg(PIX(p.species[0]))); g.drawImage(s, CX - 288, 900 - 576 + 6 * 8, 576, 576); }
   catch { try { const a = await loadImg(ART(p.species[0])); g.imageSmoothingEnabled = true; g.drawImage(a, CX - 260, 380, 520, 520); g.imageSmoothingEnabled = false; } catch {} }
 
   // 도트 반짝이 (십자 모양)

@@ -435,15 +435,15 @@ function scaleFor(p) {
 }
 function draw() {
   const p = S && S.pet, body = $('#body');
-  const key = p ? (p.species ? p.species[0] : 'egg') : 'none';
+  const key = p ? (p.species ? (p.shiny ? 'shiny/' : '') + p.species[0] : 'egg') : 'none';   // Lv.100 이로치
   const sc = scaleFor(p);
   if (key !== shownKey) {
     shownKey = key; body.innerHTML = '';
     if (p && p.species) {
       const img = new Image(); img.className = 'mon'; img.alt = '';
       img.onload = () => { sizeImg(img); reportRect(); };
-      img.onerror = () => { img.onerror = null; img.classList.add('art'); img.src = ART(p.species[0]); };
-      img.src = ANI(p.species[0]); body.appendChild(img);
+      img.onerror = () => { img.onerror = null; img.classList.add('art'); img.src = ART(key); };
+      img.src = ANI(key); body.appendChild(img);
     } else {
       const e = document.createElement('div'); e.className = 'egg';
       if (p) [[10, 12, 9], [28, 22, 7], [14, 34, 11], [32, 40, 6]].forEach(([x, y, s]) => {

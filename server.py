@@ -30,8 +30,8 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.31.1"   # build_app.sh·Windows 빌드가 이 값을 버전으로 씀
-WHATS_NEW = "최종 진화하면 스토리 카드 꾸미기 🎨 · 더 가벼운 배경 · 업데이트 안정화"   # 업데이트 직후 알림에 나오는 한 줄 (배포할 때마다 바꿈)
+VERSION = "1.32.0"   # build_app.sh·Windows 빌드가 이 값을 버전으로 씀
+WHATS_NEW = "Lv.100이 되면 이로치(색이 다른 모습)로 ✨ · 졸업 버튼이 늘 보여요"   # 업데이트 직후 알림에 나오는 한 줄 (배포할 때마다 바꿈)
 if os.environ.get("FIGMON_VERSION_OVERRIDE") and "--updated" not in sys.argv:   # 업데이트 점검(CI)용
     VERSION = os.environ["FIGMON_VERSION_OVERRIDE"]
 REPO = "jinjwon/figmon"
@@ -1503,6 +1503,7 @@ def view():
                       "rarity": LINES[pet["line"]].get("rarity"), "xp_mult": xp_mult(pet["line"]), "xp_rate": round(rate, 2),
                       "growth_name": LINES[pet["line"]].get("growth_name", "보통"),
                       "mastered": lv >= master_of(pet), "master_lv": master_of(pet),
+                      "shiny_ready": lv >= MAX_LV or bool(pet.get("shiny_got")),
                       "next_evo_lv": nxt,
                       "min_to_evo": max(0.0, xp_at(nxt, g) - xp) / rate if nxt else None,
                       "min_to_master": max(0.0, (xp_at(master_of(pet), g) - xp) / rate)}
@@ -1654,6 +1655,16 @@ class Handler(BaseHTTPRequestHandler):
                 pet["arc_form"] = t
             elif self.path == "/api/nickname" and s["pet"]:
                 s["pet"]["nickname"] = str(body.get("nickname", ""))[:12]
+            elif self.path == "/api/shiny" and s["pet"]:   # Lv.100: 색이 다른 모습(이로치)으로. 한 번 얻으면 레벨이 떨어져도 유지
+                pet, on = s["pet"], bool(body.get("on"))
+                if on and not pet.get("shiny_got") and level_of(pet["xp"], growth_of(pet)) < MAX_LV:
+                    return self._send(400, {"error": f"Lv.{MAX_LV}까지 함께하면 색이 다른 모습이 될 수 있어요"})
+                if on and not pet.get("shiny_got"):
+                    pet["shiny_got"] = True
+                    nm = species_name(pet, stage_of(level_of(pet["xp"], growth_of(pet)), pet_line(pet)))
+                    log("evo", f"🌟 전설의 {nm}{'이' if 0 <= ord(nm[-1]) - 0xAC00 < 11172 and (ord(nm[-1]) - 0xAC00) % 28 else '가'} 당신을 진정한 트레이너로 인정하고 숨겨 온 빛을 보여줬어요" if LINES[pet["line"]].get("rarity")
+                        else f"✨ {nm} Lv.{MAX_LV}! 오래 함께한 애정의 증표로 색이 다른 모습이 됐어요")
+                pet["shiny"] = on
             elif self.path == "/api/graduate":
                 pet = s["pet"]
                 if not pet or level_of(pet["xp"], growth_of(pet)) < master_of(pet):
