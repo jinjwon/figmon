@@ -2385,7 +2385,7 @@ async function makeCard() {
   }
   // 발밑 도트 그림자 + 포켓몬 (원래 도트 스프라이트를 6배, 없으면 공식 그림)
   g.fillStyle = 'rgba(0,0,0,.35)'; [[200, 0], [168, -U], [168, U], [112, -2 * U]].forEach(([w, dy]) => g.fillRect(CX - w, 884 + dy, w * 2, U));
-  try { const s = await loadImg(o.shiny || p.shiny ? SHINY(p.species[0]) : PIX(p.species[0])).catch(() => loadImg(PIX(p.species[0]))); g.drawImage(s, CX - 288, 900 - 576 + 6 * 8, 576, 576); }
+  try { const s = await loadImg((o.shiny && p.shiny_ready) || p.shiny ? SHINY(p.species[0]) : PIX(p.species[0])).catch(() => loadImg(PIX(p.species[0]))); g.drawImage(s, CX - 288, 900 - 576 + 6 * 8, 576, 576); }
   catch { try { const a = await loadImg(ART(p.species[0])); g.imageSmoothingEnabled = true; g.drawImage(a, CX - 260, 380, 520, 520); g.imageSmoothingEnabled = false; } catch {} }
 
   // 도트 반짝이 (십자 모양)
@@ -2476,8 +2476,9 @@ const DECOR = [
 function renderDecor() {
   const box = $('#decorBody');
   if (!decorOK(S.pet)) { box.innerHTML = '<p class="muted" style="margin:8px 0 0">🔒 최종 진화하면 배경·시간·테두리·이로치·문구를 바꿀 수 있어요</p>'; return; }
-  box.innerHTML = DECOR.map(([k, label, opts]) => `<div class="decor-row" role="group" aria-label="${label}"><span>${label}</span><div class="decor-opts">${
+  box.innerHTML = DECOR.filter(([k]) => k !== 'shiny' || S.pet.shiny_ready).map(([k, label, opts]) => `<div class="decor-row" role="group" aria-label="${label}"><span>${label}</span><div class="decor-opts">${
     opts.map(([v, txt]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(cardOpt[k]) === v}">${txt}</button>`).join('')}</div></div>`).join('')
+    + (S.pet.shiny_ready ? '' : '<p class="muted" style="margin:8px 0 0">🔒 ✨ 이로치는 Lv.100까지 함께하면 열려요</p>')
     + `<label class="decor-row"><span>대화창 한 줄 (비우면 자동)</span><input id="decorMsg" maxlength="20" value="${cardOpt.msg.replace(/"/g, '&quot;')}"></label>`;
 }
 let decorT;
