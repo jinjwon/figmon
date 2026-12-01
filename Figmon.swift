@@ -132,18 +132,23 @@ final class Dashboard: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKUID
         DispatchQueue.main.async { self.web?.removeFromSuperview(); self.web = nil; self.window = nil }
     }
 
+    // 웹 주소만 브라우저로 연다 (file:·앱 실행 같은 다른 scheme은 무시)
+    func openWeb(_ u: URL?) {
+        if let u = u, ["http", "https"].contains(u.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(u) }
+    }
+
     // window.open(...) → 기본 브라우저
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction,
                  windowFeatures f: WKWindowFeatures) -> WKWebView? {
-        if let u = a.request.url { NSWorkspace.shared.open(u) }
+        openWeb(a.request.url)
         return nil
     }
 
-    // 외부 링크는 앱 안이 아니라 브라우저로
+    // 앱 웹뷰에는 Figmon 화면만: 다른 사이트는 (브리지를 못 쓰게) 앱 안에 띄우지 않고, 링크를 눌렀을 때만 브라우저로
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if let u = a.request.url, let host = u.host, host != "127.0.0.1", host != "localhost", a.targetFrame?.isMainFrame ?? true,
-           a.navigationType == .linkActivated {
-            NSWorkspace.shared.open(u)
+        if let u = a.request.url, a.targetFrame?.isMainFrame ?? true, u.scheme != "about",
+           !(u.scheme == "http" && ["127.0.0.1", "localhost"].contains(u.host ?? "")) {
+            if a.navigationType == .linkActivated { openWeb(u) }
             return decisionHandler(.cancel)
         }
         decisionHandler(.allow)
@@ -173,7 +178,7 @@ final class Dashboard: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKUID
         case "checkUpdate":
             delegate.updater.check(manual: true)
         case "openURL":
-            if let s = d["url"] as? String, let u = URL(string: s) { NSWorkspace.shared.open(u) }
+            if let s = d["url"] as? String { openWeb(URL(string: s)) }
         default: break
         }
     }

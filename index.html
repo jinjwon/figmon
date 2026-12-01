@@ -1658,7 +1658,7 @@ function render() {
   $('#masterMsg').textContent = p && p.mastered ? '🏆 완전 성장했어요! 자랑하고 졸업시켜 보세요'
     : p ? `📸 지금 모습을 스토리 카드로 · 🎓 Lv.${p.master_lv}에 졸업할 수 있어요` : '';
 
-  setHTML('#events', S.events.map(e => `<li><span>${ICON[e.kind] || '•'}</span><span>${e.msg}</span><time>${hhmm(e.t)}</time></li>`).join('') || '<li class="muted">아직 기록이 없어요</li>');
+  setHTML('#events', S.events.map(e => `<li><span>${ICON[e.kind] || '•'}</span><span>${esc(e.msg)}</span><time>${hhmm(e.t)}</time></li>`).join('') || '<li class="muted">아직 기록이 없어요</li>');
   renderDex();
 
   prev = p ? {line:p.line, stage:p.stage, level:p.level, xp:p.xp, species:p.species, branch_pending:p.branch_pending} : null;
