@@ -58,6 +58,45 @@ SIG_MON = {
     7: ("float", 1.8, "💧", "꼬북꼬북!"), 1: ("sprout", 1.6, "🌱", "이상해~"), 4: ("flare", 1.4, "🔥", "파이리!"),
 }
 
+# 감정 표현 (pet.html과 같은 표): 몸짓(초) + 머리 옆 감정 풍선 + 가끔 한마디. (초, 그림, 색, 말)
+EMO = {
+    "joy": (1.4, "♪", "#f08a00", ["신난다!", "오늘 기분 최고야!"]),
+    "dance": (2.4, "♬", "#8a5cf0", ["둠칫 둠칫~", "같이 춤출래?"]),
+    "love": (1.8, "♥", "#ff5c8d", ["네가 좋아!", "같이 있으니까 좋다~"]),
+    "proud": (1.8, "★", "#e0a800", ["에헴! 우리 좀 멋지지?", "이만큼이나 컸어!"]),
+    "curious": (2.0, "?", "#3b82f6", ["오, 그건 뭐야?", "뭐 만드는 거야?"]),
+    "bored": (2.4, "…", "#7a8194", ["심심해애…", "놀아줘~"]),
+    "doze": (2.8, "z", "#6b7bd6", ["꾸벅… 앗, 안 졸았어!"]),
+    "yum": (1.8, "♨", "#d9772b", ["냠냠… 간식 최고!", "한 입 줄까?"]),
+    "startle": (1.0, "!", "#f59e0b", ["앗! 돌아왔다!", "깜짝이야, 왔구나!"]),
+    "relief": (1.8, "~", "#22a06b", ["휴… 돌아와서 다행이야", "다시 힘내자!"]),
+    "worry": (1.6, "💧", "#3b9eea", ["괜찮은 거지…?"]),
+    "cry": (2.0, "T_T", "#3b82f6", ["흑… 경험치가…"]),
+    "angry": (1.4, "💢", "#e5484d", ["나 진짜 화났어!"]),
+    "sulk": (2.4, "흥", "#b0506a", ["흥, 삐졌어."]),
+}
+EMO_MODE = {"work": ["joy", "love", "proud", "curious", "dance"], "neutral": ["curious", "bored", "dance", "love", "joy"],
+            "break": ["yum", "dance", "joy", "love"], "ai": ["curious", "bored", "proud"],
+            "warning": ["worry", "startle"], "penalty": ["cry", "angry", "sulk"]}
+
+
+def pick_emotion(mode, hour, last=None):
+    """지금 상황에 어울리는 감정 하나 (방금 한 건 빼고, 밤엔 졸기도 함)"""
+    pool = EMO_MODE.get(mode, []) + (["doze", "doze"] if mode in ("work", "neutral") and (hour >= 22 or hour < 6) else [])
+    pool = [e for e in pool if e != last]
+    return random.choice(pool) if pool else None
+
+
+def mode_emotion(old, new):
+    """상태가 바뀐 순간의 감정"""
+    if new in ("warning", "penalty"):
+        return "worry" if new == "warning" else "cry"
+    if old in ("warning", "penalty") and new == "work":
+        return "relief"
+    if old == "idle" and new in ("work", "neutral"):
+        return "startle"
+    return {"break": "yum", "work": "joy"}.get(new)
+
 
 def sig_offset(kind, k, facing):
     """특기 몸짓의 위치 흔들림 (k: 0→1 진행도). tkinter는 이미지를 늘이거나 빛나게 못 하니 움직임으로만 표현"""
@@ -84,6 +123,34 @@ def sig_offset(kind, k, facing):
         return s(k * 6 * pi) * 4, -abs(s(k * 3 * pi)) * 30 * (1 - k)
     if kind == "stretch":   # 기지개: 쭉 올라갔다 좌우로 흔들고 내려옴
         return s(k * 4 * pi) * 3 * (k > .45), -s(k * pi) * 10
+    if kind == "joy":       # 통통통, 점점 높이
+        return 0, -abs(s(k * 3 * pi)) * (12 + 14 * k)
+    if kind == "dance":     # 좌우로 스텝
+        return s(k * 4 * pi) * 13, -abs(s(k * 8 * pi)) * 8
+    if kind == "love":      # 살랑살랑 떠오름
+        return s(k * 4 * pi) * 6, -s(k * pi) * 9
+    if kind == "proud":     # 가슴 펴고 잠깐 멈춤
+        return 0, -min(1, s(k * pi) * 2.2) * 9
+    if kind == "curious":   # 앞으로 기웃, 한 번 더 기웃
+        return abs(s(k * 2 * pi)) * 14 * facing, 0
+    if kind == "bored":     # 축 처져서 느릿느릿
+        return s(k * 2 * pi) * 7, s(k * pi) * 6
+    if kind == "doze":      # 꾸벅, 꾸벅… 화들짝
+        return (0, (k / .75 * 2 % 1) * 8) if k < .75 else (0, -s((k - .75) * 4 * pi) * 14)
+    if kind == "yum":       # 오물오물
+        return 0, -abs(s(k * 8 * pi)) * 4
+    if kind == "startle":   # 펄쩍 뛰고 부르르
+        return (0, -s(k / .4 * pi) * 26) if k < .4 else (s(k * 70) * 3 * (1 - k), 0)
+    if kind == "relief":    # 숨을 크게 들이쉬고 내쉼
+        return 0, -s(k * 2 * pi) * 6
+    if kind == "worry":     # 안절부절
+        return s(k * 6 * pi) * 8, 0
+    if kind == "cry":       # 훌쩍훌쩍
+        return s(k * 50) * 1.5, s(k * pi) * 5 - abs(s(k * 5 * pi)) * 4
+    if kind == "angry":     # 쿵쿵 발 구르기
+        return s(k * 60) * 2, -abs(s(k * 4 * pi)) * 12
+    if kind == "sulk":      # 돌아앉아 웅크림
+        return -min(1, s(k * pi) * 2) * 6 * facing, min(1, s(k * pi) * 2) * 4
     if kind == "twirl":
         return 0, -s(k * pi) * 14
     return s(k * 4 * pi) * 4, 0   # yawn, sing, wag, puzzle, shine
@@ -191,7 +258,9 @@ def fetch_sprite(pid):
             p.touch()   # 최근에 쓴 것부터 남기려고
             return p
         try:
-            p.write_bytes(urllib.request.urlopen(url, timeout=15).read())
+            tmp = p.with_suffix(".part")   # 받다가 꺼져도 반쪽짜리 이미지가 캐시에 남지 않게
+            tmp.write_bytes(urllib.request.urlopen(url, timeout=15).read())
+            tmp.replace(p)
             trim_cache(keep=p)
             return p
         except Exception:
@@ -238,7 +307,9 @@ class Pet:
         self.prev = None
         self.frames, self.cur, self.cur_key, self.frame_i = {}, None, None, 0
         self.pending = None
-        self.loading = None
+        self.loading, self.bad = None, {}   # bad: 못 불러온 이미지 → 다시 시도할 시각
+        self.sig, self.sig_start, self.sig_len = None, 0.0, 0.0
+        self.emo_last, self.emo_until, self.next_emo = None, None, time.time() + 12
         self.facing, self.walking, self.running = -1, False, False
         self.target, self.speed, self.rest_until = None, 55.0, 0.0
         self.vx, self.look_until, self.next_look = 0.0, 0.0, 0.0
@@ -301,6 +372,12 @@ class Pet:
 
     # ----- 상태 반영 (메인 스레드) -----
     def apply_state(self):
+        try:
+            self.sync_state()
+        finally:   # 한 번 오류가 나도 상태 반영이 멈추지 않게
+            self.root.after(300, self.apply_state)
+
+    def sync_state(self):
         s = self.new_state
         if not self.online:
             if self.online is not None and self.bubble_until != 0:
@@ -328,6 +405,7 @@ class Pet:
                 self.say(self.mode_line(m), 0 if alert else 4.5, alert)
                 if alert:
                     self.target, self.rest_until = None, 0
+                self.emote(mode_emotion(self.mode, m), talk=False)
                 self.mode = m
             elif m == "warning":
                 self.say(self.mode_line(m), 0, True)
@@ -345,15 +423,17 @@ class Pet:
                 elif p["level"] > self.prev["level"]:
                     self.say(f"레벨 업! Lv.{p['level']} 🎉", 3)
                     self.float_text(f"Lv.{p['level']}!", "#e0a800")
+                    self.emote("proud", talk=False)
                 elif p["level"] < self.prev["level"]:
                     self.say(f"Lv.{p['level']}로 떨어졌어… 😢", 4, True)
+                    self.emote("cry", talk=False)
                 if self.prev["xp"] - p["xp"] > 0.05:
                     self.float_text(f"-{self.prev['xp'] - p['xp']:.1f} XP", "#e5484d")
             self.prev = {"line": p["line"], "stage": p["stage"], "level": p["level"], "xp": p["xp"], "species": p["species"][0],
                          "mega": (p.get("mega_info") or {}).get("active")} if p else None
 
             key = (("shiny/" if p.get("shiny") else "") + str(p["species"][0]), self.zoom_for(p, s)) if p else None   # Lv.100 이로치
-            if key != self.cur_key and key != self.loading:
+            if key != self.cur_key and key != self.loading and time.time() > self.bad.get(key, 0):
                 if time.time() > self.evolving_until:
                     self.load_sprite(key)
                 elif self.fx and key not in self.frames:   # 진화 연출 중: 새 모습을 미리 불러 둠 (바꿔 보여 주는 데 씀)
@@ -372,11 +452,13 @@ class Pet:
                 self.signature(p)
             elif not hasattr(self, "next_sig"):
                 self.next_sig = now + random.uniform(15, 30)
+            if p and now > self.next_emo and not self.walking and not self.drag and not self.falling and not self.focus() \
+                    and now > self.sig_start + self.sig_len:
+                self.emote(pick_emotion(m, time.localtime().tm_hour, self.emo_last))
         if self.pending:
             key, path = self.pending
             self.pending = None
             self.build_frames(key, path)
-        self.root.after(300, self.apply_state)
 
     def zoom_for(self, p, s):
         # 레벨에 따라 조금씩 커짐 (진화 단계 수와 상관없이 같은 규칙)
@@ -420,7 +502,7 @@ class Pet:
     def build_frames(self, key, path):
         self.loading = None
         if path is None:
-            return
+            return self.sprite_failed(key)
         pid, z = key
         frames = []
         try:
@@ -443,10 +525,11 @@ class Pet:
                 if path.name.endswith("-art.png") and img.width() > 120:   # 큰 일러스트는 도트 크기로 줄임
                     img = img.subsample(max(1, img.width() // 64))
                 frames = [img]
-        except tk.TclError:
-            frames = frames or []
+        except Exception as e:   # 깨진 파일 (TclError·IndexError·struct.error)
+            print("sprite error:", path.name, repr(e), flush=True)
         if not frames:
-            return
+            path.unlink(missing_ok=True)   # 깨진 캐시를 계속 쓰지 않게 지우고 다시 받음
+            return self.sprite_failed(key)
         fw, fh = frames[0].width(), frames[0].height()
         z = max(1, min(z, int((self.H - 110) / max(fh, 1)), int((self.W - 40) / max(fw, 1))))   # 말풍선·점프 자리 남기기
         left = [f.zoom(z) if z > 1 else f for f in frames]
@@ -461,6 +544,12 @@ class Pet:
             return
         self.set_cur(key)
         self.cv.delete("ball")
+
+    def sprite_failed(self, key):
+        """0.3초마다 끝없이 다시 부르지 않게 1분 쉬었다 재시도. 그동안 보여 줄 게 없으면 물음표 공"""
+        self.bad[key] = time.time() + 60
+        if not self.cur:
+            self.draw_ball()
 
     def set_cur(self, key):
         # 캔버스를 새 이미지로 바로 바꿔야 함: 크기를 바꾸면 예전 이미지가 지워지는데,
@@ -669,6 +758,31 @@ class Pet:
             self.root.after(int(secs * 450), lambda: self.dust(5))
         if line and self.bubble_until is None:
             self.say(line, 2.4)
+
+    def emote(self, name, talk=True):
+        """감정 표현: 몸짓 + 머리 옆 감정 풍선 (동작 줄이기에선 풍선만)"""
+        now = time.time()
+        if not name or self.hidden or self.focus() or now < self.evolving_until:
+            return
+        secs, icon, color, lines = EMO[name]
+        self.next_emo = now + random.uniform(14, 28)
+        self.emo_last = name
+        self.sig, self.sig_start, self.sig_len = name, now, secs
+        self.cv.delete("emo")
+        half = self.cur["L"][0].width() / 2 if self.cur else 26 * self.dpi
+        r = 13 * self.dpi
+        x = min(self.W / 2 + half + r * .6, self.W - r - 2)
+        y = self.sprite_top() + r * 1.4
+        for d, dx, dy in ((2.5, -1.15, 1.25), (4, -.75, .8)):   # 머리에서 이어지는 작은 방울
+            d *= self.dpi
+            self.cv.create_oval(x + dx * r - d, y + dy * r - d, x + dx * r + d, y + dy * r + d,
+                                fill="#ffffff", outline="#d0d0d0", tags="emo")
+        self.cv.create_oval(x - r, y - r, x + r, y + r, fill="#ffffff", outline="#d0d0d0", tags="emo")
+        self.cv.create_text(x, y, text=icon, fill=color, tags="emo",
+                            font=("Malgun Gothic", int((7 if len(icon) > 1 else 12) * self.dpi), "bold"))
+        self.emo_until = now + secs + 0.6
+        if talk and self.bubble_until is None and random.random() < .4:
+            self.say(random.choice(lines), 2.6)
 
     def hop(self, secs=0.5):
         self.hop_until = time.time() + secs
@@ -1038,7 +1152,10 @@ class Pet:
                 self.target = None
         elif m in ("warning", "penalty"):
             if not self.calm and abs(cursor - self.x) > 120 and self.target is None:
-                self.target, self.speed = cursor + (-80 if self.x < cursor else 80), 220.0
+                # 커서가 다른 모니터에 있으면 갈 수 있는 끝까지만. 이미 끝이면 거기서 기다림 (벽 ↔ 반대쪽 무한 왕복 방지)
+                goal = min(max(cursor + (-80 if self.x < cursor else 80), left - self.W * 0.3), right - self.W * 0.7)
+                if abs(goal - self.x) > 4:
+                    self.target, self.speed = goal, 220.0
         elif not self.calm and self.target is None and now >= self.rest_until:
             watch = random.random() < (0.6 if m == "work" else 0.25)
             t = self.x + random.uniform(-90, 90) if self.still() \
@@ -1112,9 +1229,13 @@ class Pet:
                 dy = -abs(math.sin(t * (24 if self.running else 13.6))) * 3 * self.dpi
             elif self.rush_until > now:
                 dx = math.sin(t * 45) * 2 * self.dpi
-            elif getattr(self, "sig", None) and now < self.sig_start + self.sig_len:
+            elif self.sig and now < self.sig_start + self.sig_len:
                 dx, dy = sig_offset(self.sig, (now - self.sig_start) / self.sig_len, self.facing)
                 dx, dy = dx * self.dpi, dy * self.dpi
+                if self.sig == "dance":   # 스텝 방향으로 몸을 돌림
+                    self.facing = 1 if dx > 0 else -1
+                elif self.sig == "sulk":   # 커서를 등지고 돌아앉음
+                    self.facing = -1 if self.root.winfo_pointerx() > self.x + self.W / 2 else 1
             elif self.mode == "penalty":
                 dx = math.sin(t * 22) * 2
             elif self.mode == "warning":
@@ -1139,6 +1260,9 @@ class Pet:
         if self.bubble_until and now > self.bubble_until:
             self.cv.delete("bubble")
             self.bubble_until = None
+        if self.emo_until and (now > self.emo_until or self.walking or self.drag or self.falling):
+            self.cv.delete("emo")
+            self.emo_until = None
         for f in self.floats[:]:
             item, born, life, vx, vy = f
             if now - born > life:

@@ -76,6 +76,41 @@ body{font-family:Jua,-apple-system,sans-serif}
 @keyframes s-sing{0%,100%{transform:none}20%,60%{transform:rotate(-8deg) scale(1.04)}40%,80%{transform:rotate(8deg) scale(1.04)}}
 @keyframes s-wag{0%,100%{transform:none}15%,45%,75%{transform:rotate(-6deg) translateY(-3px)}30%,60%,90%{transform:rotate(6deg)}}
 @keyframes s-puzzle{0%,100%{transform:none}20%,80%{transform:rotate(-10deg)}40%{transform:rotate(-10deg) translateY(-3px)}60%{transform:rotate(-10deg) translateY(1px)}}
+/* 감정 표현: 몸짓 + 머리 옆 감정 풍선. 특기 몸짓(.sig)과 같은 방식으로 재생 */
+.sig-joy #body{animation-name:e-joy !important}
+.sig-dance #body{animation-name:e-dance !important}
+.sig-love #body{animation-name:e-love !important}
+.sig-proud #body{animation-name:e-proud !important}
+.sig-curious #body{animation-name:e-curious !important}
+.sig-bored #body{animation-name:e-bored !important}
+.sig-doze #body{animation-name:e-doze !important}
+.sig-yum #body{animation-name:e-yum !important}
+.sig-startle #body{animation-name:e-startle !important}
+.sig-relief #body{animation-name:e-relief !important}
+.sig-worry #body{animation-name:e-worry !important}
+.sig-cry #body{animation-name:e-cry !important}
+.sig-angry #body{animation-name:e-angry !important}
+.sig-sulk #body{animation-name:e-sulk !important}
+@keyframes e-joy{0%,100%{transform:none}12%,45%,78%{transform:scale(1.1,.88)}28%{transform:translateY(-16px) scale(.94,1.08)}62%{transform:translateY(-24px) scale(.92,1.1) rotate(6deg)}}
+@keyframes e-dance{0%,100%{transform:none}12%,62%{transform:translate(-12px,-7px) rotate(-10deg)}25%,75%{transform:translate(-8px,0) scale(1.08,.92)}37%,87%{transform:translate(12px,-7px) rotate(10deg)}50%{transform:translate(8px,0) scale(1.08,.92)}}
+@keyframes e-love{0%,100%{transform:none}25%{transform:translateY(-6px) rotate(-7deg) scale(1.04)}50%{transform:translateY(-9px) rotate(7deg) scale(1.07)}75%{transform:translateY(-5px) rotate(-5deg) scale(1.04)}}
+@keyframes e-proud{0%,100%{transform:none}15%{transform:scale(1.08,.9)}35%,75%{transform:translateY(-4px) scale(1.06,1.14)}}
+@keyframes e-curious{0%,100%{transform:none}25%,40%{transform:translateX(-10px) rotate(-12deg)}55%{transform:none}75%,88%{transform:translateX(-12px) rotate(-15deg) scale(1.04)}}
+@keyframes e-bored{0%,100%{transform:none}30%{transform:translateX(-5px) scale(1.1,.84) rotate(-3deg)}70%{transform:translateX(5px) scale(1.12,.8) rotate(3deg)}}
+@keyframes e-doze{0%,40%,100%{transform:none}35%{transform:rotate(-12deg) scale(1.05,.92)}72%{transform:rotate(-18deg) scale(1.08,.88)}80%{transform:translateY(-14px) scale(.92,1.12)}90%{transform:scale(1.05,.95)}}
+@keyframes e-yum{0%,25%,50%,75%,100%{transform:none}12%,37%,62%,87%{transform:scale(1.08,.9) translateY(1px)}}
+@keyframes e-startle{0%{transform:scale(1.15,.8)}25%{transform:translateY(-26px) scale(.86,1.18)}45%{transform:scale(1.12,.88)}60%{transform:translateX(-3px)}75%{transform:translateX(3px)}100%{transform:none}}
+@keyframes e-relief{0%,100%{transform:none}35%{transform:scale(1.02,1.12)}70%{transform:scale(1.12,.84)}}
+@keyframes e-worry{0%,100%{transform:none}16%,50%,83%{transform:translateX(-8px) rotate(-4deg)}33%,66%{transform:translateX(8px) rotate(4deg)}}
+@keyframes e-cry{0%,100%{transform:none}10%,30%,50%,70%{transform:translateY(2px) scale(1.07,.86)}20%,40%,60%,80%{transform:translateY(-2px) scale(1.02,.94) rotate(-3deg)}}
+@keyframes e-angry{0%,100%{transform:none}12%,37%,62%,87%{transform:translateY(-11px) scale(.96,1.06)}25%,50%,75%{transform:scale(1.18,.82)}}
+@keyframes e-sulk{0%,100%{transform:none}20%,80%{transform:scaleX(-1) scale(1.06,.86)}50%{transform:scaleX(-1) scale(1.08,.83) rotate(4deg)}}
+.emote{position:absolute;width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid #d0d0d0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+  font:15px Jua,sans-serif;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.18);transform-origin:0 100%;animation:emote var(--sd,2s) ease-out forwards}
+.emote:before,.emote:after{content:"";position:absolute;border-radius:50%;background:#fff;border:1px solid #d0d0d0}
+.emote:before{width:7px;height:7px;left:-2px;bottom:-4px}.emote:after{width:4px;height:4px;left:-7px;bottom:-9px}
+@keyframes emote{0%{opacity:0;transform:scale(.2)}12%{opacity:1;transform:scale(1.2)}20%,88%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.8)}}
+.walk .emote,.run .emote,.grabbed .emote,.flying .emote,.evolving .emote{display:none}
 .walk #body{animation:step .46s ease-in-out infinite !important}
 .run #body{animation:step .26s ease-in-out infinite !important}
 .walk .shadow,.run .shadow{animation:shadowstep .46s ease-in-out infinite}
@@ -169,6 +204,7 @@ body{font-family:Jua,-apple-system,sans-serif}
   .evolving #body{animation:none !important;opacity:.6}
   .evo-dot,.evo-spark,.evo-ring,.beam,.orb{display:none}
   #bubble{transition:none}
+  .emote{animation:none}
 }
 </style>
 </head>
@@ -495,7 +531,7 @@ async function poll() {
   if (m !== mode) {
     document.body.classList.remove('m-' + mode); document.body.classList.add('m-' + m);
     const alert = m === 'warning' || m === 'penalty';
-    if (!evolving) say(modeLine(m), alert ? 0 : 4500, alert);
+    if (!evolving) { say(modeLine(m), alert ? 0 : 4500, alert); emote(modeEmotion(mode, m), false); }
     mode = m; post({type: 'mode', mode: m});
   } else if (m === 'warning' && !evolving) say(modeLine(m), 0, true);
 
@@ -507,8 +543,8 @@ async function poll() {
       const mega = p.mega_info && p.mega_info.active && !(prev.mega_info && prev.mega_info.active);
       if (mega) evolveFx(p.species[0], true, `💎 ${p.species[1]}(으)로 메가진화!`);
       else { shownKey = null; draw(); jump(); say(`✨ ${p.species[1]}!`, 5000); }
-    } else if (p.level > prev.level) { floatText(`Lv.${p.level}!`, '#ffe066'); jump(); say(`레벨 업! Lv.${p.level} 🎉`, 3000); }
-    else if (p.level < prev.level) say(`Lv.${p.level}로 떨어졌어… 😢`, 4000, true);
+    } else if (p.level > prev.level) { floatText(`Lv.${p.level}!`, '#ffe066'); emote('proud', false); say(`레벨 업! Lv.${p.level} 🎉`, 3000); }
+    else if (p.level < prev.level) { say(`Lv.${p.level}로 떨어졌어… 😢`, 4000, true); emote('cry', false); }
     if (prev.xp - p.xp > 0.05) floatText(`-${(prev.xp - p.xp).toFixed(1)} XP`, '#ff6b7a');
   }
   if (!evolving) draw();
@@ -541,18 +577,71 @@ const SIG_MON = {
   6: ['roar', 1.5, ['🔥', '🔥', '🔥'], '크아앙!'], 150: ['levitate', 2.2, ['🔮', '🌀'], '……'], 151: ['twirl', 1.2, ['✨', '💖'], '뮤~'],
   7: ['float', 1.8, ['💧', '💦'], '꼬북꼬북!'], 1: ['sprout', 1.6, ['🌿', '🌱'], '이상해~'], 4: ['flare', 1.4, ['🔥'], '파이리!'],
 };
+const ONE_SHOT = ['react', 'tickle', 'notice', 'turn', 'land', 'petting', 'surprised', 'stretch', 'grabbed', 'flying'];
+function gesture(kind, secs) {   // 몸짓 한 번 (특기 · 감정 공용)
+  const b = document.body;
+  [...b.classList].forEach(c => c.startsWith('sig') && b.classList.remove(c));
+  void b.offsetWidth; b.style.setProperty('--sd', secs + 's'); b.classList.add('sig', 'sig-' + kind);
+  clearTimeout(gesture.t); gesture.t = setTimeout(() => b.classList.remove('sig', 'sig-' + kind), secs * 1000);
+}
+
+/* ---------- 감정 표현 (pet_win.py의 EMO와 같은 표) ---------- */
+// [길이(초), 풍선 그림, 색, 가끔 하는 말]
+const EMO = {
+  joy: [1.4, '♪', '#f08a00', ['신난다!', '오늘 기분 최고야!']],
+  dance: [2.4, '♬', '#8a5cf0', ['둠칫 둠칫~', '같이 춤출래?']],
+  love: [1.8, '♥', '#ff5c8d', ['네가 좋아!', '같이 있으니까 좋다~']],
+  proud: [1.8, '★', '#e0a800', ['에헴! 우리 좀 멋지지?', '이만큼이나 컸어!']],
+  curious: [2.0, '?', '#3b82f6', ['오, 그건 뭐야?', '뭐 만드는 거야?']],
+  bored: [2.4, '…', '#7a8194', ['심심해애…', '놀아줘~']],
+  doze: [2.8, '💤', '#6b7bd6', ['꾸벅… 앗, 안 졸았어!']],
+  yum: [1.8, '🍪', '#d9772b', ['냠냠… 간식 최고!', '한 입 줄까?']],
+  startle: [1.0, '!', '#f59e0b', ['앗! 돌아왔다!', '깜짝이야, 왔구나!']],
+  relief: [1.8, '😮‍💨', '#22a06b', ['휴… 돌아와서 다행이야', '다시 힘내자!']],
+  worry: [1.6, '💧', '#3b9eea', ['괜찮은 거지…?']],
+  cry: [2.0, '😢', '#3b82f6', ['흑… 경험치가…']],
+  angry: [1.4, '💢', '#e5484d', ['나 진짜 화났어!']],
+  sulk: [2.4, '흥', '#b0506a', ['흥, 삐졌어.']],
+};
+const EMO_MODE = {work: ['joy', 'love', 'proud', 'curious', 'dance'], neutral: ['curious', 'bored', 'dance', 'love', 'joy'],
+  break: ['yum', 'dance', 'joy', 'love'], ai: ['curious', 'bored', 'proud'], warning: ['worry', 'startle'], penalty: ['cry', 'angry', 'sulk']};
+let nextEmo = Date.now() + 12000;
+function pickEmotion(m, h = new Date().getHours()) {   // 상황에 어울리는 감정 (방금 한 건 빼고, 밤엔 졸기도 함)
+  const night = (m === 'work' || m === 'neutral') && (h >= 22 || h < 6) ? ['doze', 'doze'] : [];
+  return pick([...(EMO_MODE[m] || []), ...night].filter(e => e !== emote.last));
+}
+function modeEmotion(old, m) {   // 상태가 바뀐 순간의 감정
+  if (m === 'warning') return 'worry';
+  if (m === 'penalty') return 'cry';
+  if ((old === 'warning' || old === 'penalty') && m === 'work') return 'relief';
+  if (old === 'idle' && (m === 'work' || m === 'neutral')) return 'startle';
+  return {break: 'yum', work: 'joy'}[m];
+}
+function emote(name, talk = true) {   // 몸짓 + 머리 옆 감정 풍선 (동작 줄이기에선 풍선만)
+  if (!name || !S || !S.pet || !S.pet.species || evolving || focusing()) return;
+  const [secs, icon, color, lines] = EMO[name];
+  nextEmo = Date.now() + 14000 + Math.random() * 14000; emote.last = name;
+  const r = petRect(), e = document.createElement('div'); e.className = 'emote'; e.textContent = icon; e.style.color = color;
+  e.style.left = Math.min(r.right - 4, innerWidth - 32) + 'px'; e.style.top = Math.max(2, r.top + 2) + 'px';
+  e.style.setProperty('--sd', secs + .6 + 's');
+  document.querySelectorAll('.emote').forEach(x => x.remove());
+  document.body.appendChild(e); setTimeout(() => e.remove(), (secs + .6) * 1000);
+  if (!calm() && !walking) gesture(name, secs);
+  if (talk && !$('#bubble').classList.contains('show') && Math.random() < .4) say(pick(lines), 2600);
+}
+setInterval(() => {
+  const b = document.body.classList;
+  if (Date.now() > nextEmo && !walking && !b.contains('sig') && !ONE_SHOT.some(c => b.contains(c))) emote(pickEmotion(mode));
+}, 1000);
+
 let nextSig = Date.now() + 15000 + Math.random() * 15000;
 function petSignature(force) {
   const p = S && S.pet, b = document.body;
   if (!p || !p.species || calm() || evolving) return false;
   if (!force && (walking || !['work', 'neutral', 'break', 'ai'].includes(mode) ||
-      ['react', 'tickle', 'notice', 'turn', 'land', 'petting', 'surprised', 'grabbed', 'flying'].some(c => b.classList.contains(c)))) return false;
+      ONE_SHOT.some(c => b.classList.contains(c)))) return false;
   const [kind, secs, fx, line] = SIG_MON[p.species[0]] || SIG_TYPE[p.type] || SIG_TYPE.normal;
-  [...b.classList].forEach(c => c.startsWith('sig') && b.classList.remove(c));
-  void b.offsetWidth;
-  b.style.setProperty('--sd', secs + 's');
-  b.classList.add('sig', 'sig-' + kind);
-  clearTimeout(petSignature.t); petSignature.t = setTimeout(() => b.classList.remove('sig', 'sig-' + kind), secs * 1000);
+  gesture(kind, secs);
   if (kind === 'dig' || kind === 'stomp') setTimeout(() => dust(kind === 'dig' ? 6 : 4), secs * 450);
   const r = petRect();
   fx.forEach((ch, i) => setTimeout(() => {
@@ -615,12 +704,9 @@ function typingStep(d, now) {
   if (Math.floor(TY.combo / 300) > Math.floor((TY.combo - d) / 300)) { jump(); sparks(12); }
 }
 function enterHit() {   // 엔터: 그 포켓몬의 특기 몸짓을 짧게 (불꽃은 펑, 전기는 찌릿 …)
-  const p = S && S.pet, b = document.body;
+  const p = S && S.pet;
   if (!p || !p.species || walking) return;
-  const kind = (SIG_MON[p.species[0]] || SIG_TYPE[p.type] || SIG_TYPE.normal)[0];
-  [...b.classList].forEach(c => c.startsWith('sig') && b.classList.remove(c));
-  void b.offsetWidth; b.style.setProperty('--sd', '.7s'); b.classList.add('sig', 'sig-' + kind);
-  clearTimeout(petSignature.t); petSignature.t = setTimeout(() => b.classList.remove('sig', 'sig-' + kind), 700);
+  gesture((SIG_MON[p.species[0]] || SIG_TYPE[p.type] || SIG_TYPE.normal)[0], .7);
 }
 function typingOn(on) {
   if (!on) document.body.classList.remove('typing-fever', 'typing-rush');

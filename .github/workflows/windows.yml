@@ -21,6 +21,9 @@ jobs:
       - name: Install build tools
         run: pip install pyinstaller pillow
 
+      - name: Endless-loop regression test
+        run: python -X utf8 tools/test_loops.py
+
       - name: Smoke test (source)
         run: python tools/win_smoketest.py source
 

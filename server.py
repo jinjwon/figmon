@@ -30,8 +30,8 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.32.2"   # build_app.sh·Windows 빌드가 이 값을 버전으로 씀
-WHATS_NEW = "보안 강화: 다른 웹사이트가 Figmon을 건드리지 못해요 🔒 · Lv.100 이로치 ✨"   # 업데이트 직후 알림에 나오는 한 줄 (배포할 때마다 바꿈)
+VERSION = "1.33.0"   # build_app.sh·Windows 빌드가 이 값을 버전으로 씀
+WHATS_NEW = "펫 감정 표현 14가지 🎭 · Windows에서 끝없이 반복되던 오류 수정"   # 업데이트 직후 알림에 나오는 한 줄 (배포할 때마다 바꿈)
 if os.environ.get("FIGMON_VERSION_OVERRIDE") and "--updated" not in sys.argv:   # 업데이트 점검(CI)용
     VERSION = os.environ["FIGMON_VERSION_OVERRIDE"]
 REPO = "jinjwon/figmon"
@@ -1771,6 +1771,10 @@ def win_update(manual=False):
             if manual:
                 notify("최신 버전이에요", f"Figmon v{VERSION}")
             return False
+        tried = STATE.get("update_try") or {}
+        if not manual and tried.get("tag") == tag and time.time() - tried["t"] < 86400:   # 방금 설치했는데도 옛 버전이면 또 받지 않음 (무한 재시작 방지)
+            set_update("failed", f"{tag} 자동 설치를 마치지 못했어요. 다운로드 페이지에서 새 Figmon.exe를 받아 주세요.", tag)
+            return False
         exe = Path(sys.executable)
         if not folder_writable(exe.parent):   # Program Files 같은 곳: 바꿔 끼울 수 없음
             msg = f"'{exe.parent}' 폴더에 쓸 수 없어서 자동 업데이트를 못 해요. Figmon.exe를 바탕 화면이나 내 문서 폴더로 옮겨 주세요."
@@ -1787,6 +1791,7 @@ def win_update(manual=False):
         zpath.unlink()   # 압축 파일(12MB)은 더 필요 없음
         log("update", f"v{tag.lstrip('v')} 업데이트를 설치하고 다시 시작해요")
         with LOCK:
+            STATE["update_try"] = {"tag": tag, "t": time.time()}
             save(force=True)
         subprocess.Popen([str(tmp / "Figmon.exe"), "--apply-update", sys.executable, str(os.getpid())],
                          creationflags=0x00000008 | 0x00000200, close_fds=True)  # DETACHED | NEW_PROCESS_GROUP
@@ -1816,7 +1821,8 @@ def apply_update(target):
             time.sleep(1)
     notify("업데이트를 마치지 못했어요", "다운로드 페이지에서 새 Figmon.exe를 받아 주세요")
     webbrowser.open(RELEASES_URL)
-    subprocess.Popen([target, "--startup"], close_fds=True)
+    # 옛 버전이 10초 뒤 같은 업데이트를 또 시작해 끝없이 재시작하지 않게, 다음 확인은 하루 뒤로
+    subprocess.Popen([target, "--startup"], close_fds=True, env={**os.environ, "FIGMON_UPDATE_DELAY": "86400"})
 
 
 def clean_old_updates():
