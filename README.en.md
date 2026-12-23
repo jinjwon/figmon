@@ -409,7 +409,10 @@ File layout, build and release steps are in [AGENTS.md](AGENTS.md). Tests: `pyth
 
 | Version | Changes |
 |---|---|
-| **v1.30.0** | 📕 **Pokédex graduation history** (click a slot: when and at what level, plus total graduations) · 📅 **Records by date range** · 🤖 **Most-used AI models** (tokens per model) · 🎨 **Light/Dark theme** · 🔧 Save files edited in Notepad load again, and an unreadable save is kept aside instead of being overwritten |
+| **v1.33.0** | 🎭 **14 pet emotions** (body language + emotion bubble, hidden in focus mode) · 🔧 Windows: fixed endless restarts when an update failed, and the pet running back and forth when the cursor was on another monitor |
+| v1.32.2 | 🔒 Other websites can no longer reach the local server (127.0.0.1:7777) |
+| v1.32.0 | ✨ **Shiny form at Lv.100** · graduation button always visible |
+| v1.30.0 | 📕 **Pokédex graduation history** (click a slot: when and at what level, plus total graduations) · 📅 **Records by date range** · 🤖 **Most-used AI models** (tokens per model) · 🎨 **Light/Dark theme** · 🔧 Save files edited in Notepad load again, and an unreadable save is kept aside instead of being overwritten |
 | v1.29.1 | 🖥️ Windows dual monitors: the pet no longer jumps back to the main monitor |
 | v1.29.0 | 📕 New Pokédex — numbered slots, silhouettes until registered, a "registered" stamp on graduation |
 
