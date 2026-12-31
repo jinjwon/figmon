@@ -5,7 +5,7 @@ Figmon — 작업 시간으로 포켓몬을 키우는 데스크톱 펫 (macOS ·
 - Figma, VS Code, Xcode, 터미널 같은 작업 앱(또는 figma.com, github.com)을 쓰면 경험치와 휴식 잔고가 쌓인다.
 - 유튜브/인스타/게임 등 딴짓을 하면 휴식 잔고가 줄어든다.
   잔고가 바닥났는데 계속하면 경험치가 깎인다(진화 단계 아래로는 안 떨어짐).
-- (선택) AI 절제 모드: ChatGPT/Claude 등은 하루 무료 시간만큼만, 넘기면 딴짓 취급.
+- AI 시간: ChatGPT/Claude 등을 쓴 시간을 작업으로 칠지, 기록만 할지(기본), 하루 정한 시간까지만 쓸지 고른다.
 
 실행:  python3 server.py            (http://localhost:7777)
        Windows에서는 같은 명령으로 서버 + 펫(pet_win.py)이 함께 뜬다.
@@ -30,7 +30,7 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.33.0"   # build_app.sh·Windows 빌드가 이 값을 버전으로 씀
+VERSION = "1.34.0"   # build_app.sh·Windows 빌드가 이 값을 버전으로 씀
 WHATS_NEW = "펫 감정 표현 14가지 🎭 · Windows에서 끝없이 반복되던 오류 수정"   # 업데이트 직후 알림에 나오는 한 줄 (배포할 때마다 바꿈)
 if os.environ.get("FIGMON_VERSION_OVERRIDE") and "--updated" not in sys.argv:   # 업데이트 점검(CI)용
     VERSION = os.environ["FIGMON_VERSION_OVERRIDE"]
@@ -215,9 +215,9 @@ DEFAULT_CONFIG = {
     "pet_still": False,          # 움직임 최소화: 화면을 가로지르지 않고 제자리 근처에만 머묾 (입력할 때 가리지 않게)
     "pet_talk": True,            # 펫 말풍선 (꺼도 경고·페널티 알림은 나옴)         # 한동안 안 하다가 작업 앱을 켜면 펫이 걸어 나옴
     "auto_update": True,         # GitHub 새 버전 자동 설치
-    # AI 절제 모드
-    "ai_limit_enabled": False,
-    "ai_daily_free_min": 30.0,   # 하루 무료 AI 시간, 넘기면 딴짓으로 취급
+    # AI 시간
+    "ai_mode": "neutral",        # work=작업으로 침 · neutral=기록만 · limit=하루 정한 시간을 넘기면 딴짓
+    "ai_daily_free_min": 30.0,   # limit일 때 하루 AI 시간
     "ai_apps": ["ChatGPT", "Claude", "Codex", "Perplexity", "Gemini", "Copilot", "Microsoft Copilot", "Grok"],
     "ai_domains": ["chatgpt.com", "chat.openai.com", "claude.ai", "gemini.google.com", "perplexity.ai",
                    "grok.com", "copilot.microsoft.com", "chat.deepseek.com", "poe.com", "wrtn.ai",
@@ -757,6 +757,8 @@ def load_state():
             s["evo_v"] = saved.get("evo_v", 0)
             s["config"] = {**DEFAULT_CONFIG, **s.get("config", {})}
             merge_new_defaults(s["config"])
+            if s["config"].pop("ai_limit_enabled", False):   # 예전 'AI 절제 모드'를 켜 둔 사람
+                s["config"]["ai_mode"] = "limit"
             s["today"] = {**new_today(), **s["today"]}
             s.setdefault("history", [])
             migrate_xp_curve(s)
@@ -1022,7 +1024,7 @@ def classify(app, url, cfg, title="", game=False):
     # 앱 이름은 정확히 같거나 앞부분이 같으면 인정 ("IntelliJ IDEA" ↔ "IntelliJ IDEA CE")
     appm = lambda lst: bool(app) and any(a and app.lower().startswith(a.lower()) for a in lst)
     label = host or app
-    # AI를 먼저 본다 ("Codex"가 작업 앱 "Code"로 잡히지 않게). AI 절제 모드가 꺼져 있으면 step()에서 neutral 처리
+    # AI를 먼저 본다 ("Codex"가 작업 앱 "Code"로 잡히지 않게). AI를 어떻게 칠지는 step()에서 ai_mode로 정함
     if url:  # 브라우저·웹앱은 열린 사이트로 먼저 판단
         for kind in ("ai", "work", "distract"):
             if dom(cfg[kind + "_domains"]):
@@ -1113,6 +1115,8 @@ def step(app, url, idle, dt, title=""):
         LIVE.update(app=app, label=label, idle=int(idle), mode="paused", distract_since=None, penalty_since=None)
         save()
         return
+    if kind == "ai" and cfg["ai_mode"] == "work":
+        kind = "work"   # 작업 시간·기록에 바로 들어감 (AI 시간으로 따로 세면 기록 탭에서 두 번 세짐)
     if kind == "work" and idle > cfg["idle_limit_sec"]:
         kind = "idle"
     if kind == "work":
@@ -1124,8 +1128,8 @@ def step(app, url, idle, dt, title=""):
         LIVE["last_work_at"] = now
     ai_over = False
     if kind == "ai":
-        s["today"]["ai_sec"] += dt          # AI 시간은 절제 모드가 꺼져 있어도 기록
-        if not cfg["ai_limit_enabled"]:
+        s["today"]["ai_sec"] += dt
+        if cfg["ai_mode"] != "limit":
             track(label, "ai", dt)
             kind = "neutral"
         else:
@@ -1173,7 +1177,7 @@ def step(app, url, idle, dt, title=""):
                 LIVE["penalty_since"] = now
                 g = cfg["grace_sec"]
                 if first and ai_over:
-                    msg = f"{name}: 오늘 AI 무료 시간을 다 썼어! 네 머리로도 해보자 🧠 {g}초 뒤부터 경험치가 깎여"
+                    msg = f"{name}: 오늘 정한 AI 시간을 다 썼어! {g}초 뒤부터 경험치가 깎여 ⏱"
                     log("warn", f"{label} — 오늘 AI 시간 초과")
                 elif first:
                     msg = f"{name}: 앗, {label}…? 휴식 잔고가 0이야! {g}초 뒤부터 경험치가 깎여 😢"
@@ -1559,6 +1563,9 @@ def apply_config(body):
             continue
         if k == "theme":
             if v in ("auto", "light", "dark"):
+                cfg[k] = v
+        elif k == "ai_mode":
+            if v in ("work", "neutral", "limit"):
                 cfg[k] = v
         elif isinstance(DEFAULT_CONFIG[k], bool):
             cfg[k] = bool(v)

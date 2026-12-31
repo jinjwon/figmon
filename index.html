@@ -616,11 +616,14 @@ label.f textarea{height:64px;resize:vertical}
       <div class="muted" style="margin-top:6px" id="motionHint">움직임이 불편하면 시스템 설정 › 손쉬운 사용 › 디스플레이 › <b>동작 줄이기</b>를 켜 주세요. 펫이 스스로 돌아다니지 않고, 흔들림과 깜빡임이 꺼져요.</div>
     </div>
     <div class="card" data-pane="ai" style="background:var(--card2)">
-      <label style="display:flex;gap:8px;align-items:center;cursor:pointer" class="jua">
-        <input type="checkbox" name="ai_limit_enabled" style="width:18px;height:18px"> 🧠 AI 절제 모드
-      </label>
-      <div class="muted" style="margin-top:4px">켜면 ChatGPT·Claude 같은 AI는 하루 무료 시간만큼만 쓸 수 있어요. 넘기면 딴짓으로 쳐서 휴식 잔고를 쓰고, 잔고가 없으면 경험치가 깎여요.</div>
-      <label class="f">하루 무료 AI 시간 (분)<input name="ai_daily_free_min" type="number" min="0" max="240"></label>
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend class="jua" style="padding:0">🧠 AI 시간</legend>
+        <div class="muted" style="margin-top:4px">ChatGPT·Claude 같은 AI를 쓴 시간을 어떻게 칠지 골라요.</div>
+        <label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:8px"><input type="radio" name="ai_mode" value="work" style="width:18px;height:18px"> 작업으로 치기 — 경험치와 휴식 잔고가 쌓여요</label>
+        <label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:8px"><input type="radio" name="ai_mode" value="neutral" style="width:18px;height:18px"> 기록만 하기 — 경험치는 그대로예요</label>
+        <label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:8px"><input type="radio" name="ai_mode" value="limit" style="width:18px;height:18px"> 하루 정한 시간까지만 — 넘기면 딴짓으로 쳐서 휴식 잔고를 쓰고, 잔고가 없으면 경험치가 깎여요</label>
+      </fieldset>
+      <label class="f">하루 AI 시간 (분) · '정한 시간까지만'일 때<input name="ai_daily_free_min" type="number" min="0" max="240"></label>
       <div class="taglist" data-key="ai_apps" data-label="🧠 AI 앱" data-ph="예: ChatGPT"></div>
       <div class="taglist" data-key="ai_domains" data-label="🧠 AI 사이트" data-ph="예: claude.ai"></div>
     </div>
@@ -1417,7 +1420,7 @@ function setScene(gen, p) {
 
 /* ---------- 말풍선 ---------- */
 const LINES = {
-  ai: ['AI 찬스 쓰는 중!', '너무 의존하진 말자~', '네 머리도 믿어봐 🧠'],
+  ai: ['AI랑 같이 머리 맞대는 중!', '좋은 질문이야 ✨', '같이 하니까 금방이다!'],
   work: ['좋아, 잘 되고 있어!', '오토 레이아웃 장인…✨', '버그 잡자! 🐛', '같이 크는 중! 경험치 쑥쑥', '픽셀 하나하나 집중!', '컴포넌트 정리 최고야', '이 속도면 곧 진화해!', '휴식 잔고도 쌓이는 중 🍿'],
   neutral: ['뭐 하는 중이야?', '작업 시작하면 같이 크자!', '심심해… 작업하자!'],
   break: ['잠깐 쉬는 것도 좋아 🍿', '휴식 잔고 쓰는 중~', '잔고 다 쓰면 돌아가자!', '나도 같이 볼래!'],
@@ -1634,14 +1637,14 @@ function render() {
   $('#bankHint').textContent = `작업 ${cfg.break_earn_ratio}분 = 휴식 1분`;
   $('#activity').textContent = live.label || '-';
   $('#activityHint').textContent = {work:`+${p ? +(p.xp_rate || 0).toFixed(2) : 0} XP/분${p && p.xp_mult < 1 ? ` (${p.rarity === 'mythical' ? '환상' : '전설'})` : ''}`, break:'휴식 잔고 소모 중', warning:'곧 페널티!',
-    penalty:`-${cfg.penalty_xp_per_min} XP/분`, paused:'경험치·페널티 멈춤', ai:`무료 AI ${Math.max(0, Math.ceil(cfg.ai_daily_free_min - S.today.ai_sec / 60))}분 남음`, idle:`${live.idle}초 동안 입력 없음`, neutral:'경험치 변화 없음'}[live.mode];
+    penalty:`-${cfg.penalty_xp_per_min} XP/분`, paused:'경험치·페널티 멈춤', ai:`오늘 AI ${Math.max(0, Math.ceil(cfg.ai_daily_free_min - S.today.ai_sec / 60))}분 남음`, idle:`${live.idle}초 동안 입력 없음`, neutral:'경험치 변화 없음'}[live.mode];
 
   $('#verTag').textContent = S.version ? `Figmon v${S.version} · ` : '';
   renderUpdate();
   if (Date.now() > sizeDragUntil) showSize(+cfg.pet_size || 1);
   $('#tWork').textContent = dur(S.today.work_sec);
   $('#tDis').textContent = dur(S.today.distract_sec);
-  $('#tAi').textContent = dur(S.today.ai_sec || 0); $('#aiStat').style.display = cfg.ai_limit_enabled || S.today.ai_sec > 30 ? '' : 'none';
+  $('#tAi').textContent = dur(S.today.ai_sec || 0); $('#aiStat').style.display = cfg.ai_mode === 'limit' || S.today.ai_sec > 30 ? '' : 'none';
   $('#tLost').textContent = S.today.xp_lost.toFixed(0);
   const usage = (S.ai_usage || {}).lines || [];   // Claude Code · Codex 오늘 토큰과 남은 한도
   $('#aiUsage').hidden = !usage.length; $('#aiUsage').textContent = usage.map(l => '🧠 ' + l).join('\n'); $('#aiUsage').style.whiteSpace = 'pre-line';
@@ -2296,7 +2299,7 @@ $('#themeChips').onclick = async e => {
 };
 $('#setForm').onsubmit = async e => {
   e.preventDefault(); const f = e.target, body = {};
-  for (const el of f.elements) if (el.name) body[el.name] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? +el.value : LIST_KEYS.includes(el.name) ? el.value.split(',').map(s => s.trim()).filter(Boolean) : +el.value;
+  for (const el of f.elements) if (el.name && (el.type !== 'radio' || el.checked)) body[el.name] = el.type === 'radio' ? el.value : el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? +el.value : LIST_KEYS.includes(el.name) ? el.value.split(',').map(s => s.trim()).filter(Boolean) : +el.value;
   S = await api('/api/config', body); $('#setModal').classList.remove('open'); render(); toast('설정 저장 완료');
 };
 
